@@ -5,16 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>RIFTBORN: BOSS HUNT</title>
 <script>
+window.__booted = false;
+window.__errorShown = false;
+window.__stage = function(text){
+  try{ var t = document.getElementById('loadtext'); if(t) t.textContent = text; }catch(_){}
+};
 window.__showError = function(msg){
   try{
+    window.__errorShown = true;
     var o = document.getElementById('loading');
     var e = document.getElementById('errbox');
-    if(o) o.style.display = 'flex';
-    if(e){ e.style.display = 'block'; e.textContent = 'ERROR: ' + msg; }
+    if(o){ o.style.display = 'flex'; o.style.cursor = 'pointer'; }
+    if(e){ e.style.display = 'block'; e.textContent = 'ERROR: ' + msg + ' — tap to retry'; }
     var s = document.getElementById('spin'); if(s) s.style.display = 'none';
     var t = document.getElementById('loadtext'); if(t) t.textContent = 'Something went wrong';
   }catch(_){}
 };
+document.addEventListener('DOMContentLoaded', function(){
+  var o = document.getElementById('loading');
+  if(o) o.addEventListener('click', function(){ if(window.__errorShown) location.reload(); });
+});
+/* Global boot watchdog: if create() never ran within 12s, offer retry */
+setTimeout(function(){
+  if(!window.__booted && !window.__errorShown){
+    window.__showError('Game loading timed out — tap to retry');
+  }
+}, 12000);
 window.__hideLoading = function(){
   var o = document.getElementById('loading');
   if(o) o.style.display = 'none';
@@ -60,6 +76,7 @@ if (typeof Phaser === 'undefined') {
 <script>
 function startGame(){
 'use strict';
+if(window.__stage) window.__stage('Starting game...');
 /* ============ Telegram (guarded) ============ */
 var TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 function tgReady(){ try{ if(TG){ TG.ready(); TG.expand(); } }catch(e){} }
@@ -142,7 +159,15 @@ var GameScene = new Phaser.Class({
   initialize: function GameScene(){ Phaser.Scene.call(this, { key:'Game' }); },
 
   preload: function(){
+    if(window.__stage) window.__stage('Loading art...');
     this.load.on('loaderror', function(file){ if(window.console) console.warn('Asset failed to load:', file && file.key); });
+    this.load.on('complete', function(){ if(window.__stage) window.__stage('Art loaded...'); });
+    /* Preload watchdog: if create() has not run in 8s, the loader stalled */
+    setTimeout(function(){
+      if(!window.__booted && !window.__errorShown && window.__showError){
+        window.__showError('Art loading timed out — tap to retry');
+      }
+    }, 8000);
     this.load.image('kael', ART.kael);
     this.load.image('boss', ART.boss);
     this.load.image('arena', ART.arena);
@@ -150,6 +175,7 @@ var GameScene = new Phaser.Class({
 
   create: function(){
     var self = this;
+    window.__booted = true;
     if(window.__hideLoading) window.__hideLoading();
     this.input.addPointer(4);
     /* generated textures */
@@ -800,6 +826,7 @@ new Phaser.Game({
   parent: 'game',
   width: W, height: H,
   backgroundColor: '#0b0614',
+  fps: { target: 60, forceSetTimeOut: true },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [GameScene]
 });
@@ -808,6 +835,7 @@ new Phaser.Game({
   var tries = 0;
   (function poll(){
     if (window.Phaser) {
+      if(window.__stage) window.__stage('Engine ready...');
       try { startGame(); }
       catch(e){ if(window.__showError) window.__showError(e && e.message ? e.message : String(e)); }
       return;
