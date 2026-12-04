@@ -286,7 +286,11 @@ scene.add(crystalLight);
 /* ============ Material / mesh helpers ============ */
 function stdMat(color, opts){
   var m = new THREE.MeshStandardMaterial({ color:color, roughness:0.9, metalness:0.05, flatShading:true });
-  if(opts) for(var k in opts) m[k] = opts[k];
+  if(opts) for(var k in opts){
+    if(k === 'emissive'){ if(m.emissive && m.emissive.setHex) m.emissive.setHex(opts[k]); }
+    else if(k === 'color'){ if(m.color && m.color.setHex) m.color.setHex(opts[k]); }
+    else m[k] = opts[k];
+  }
   return m;
 }
 function box(w,h,d,mat,x,y,z){
@@ -380,7 +384,7 @@ scene.add(arenaGroup);
 /* ============ Kael (low-poly hero, pivot rig) ============ */
 function buildKael(){
   var mats = [];
-  function M(color, opts){ var m = stdMat(color, opts); m.userData.e0 = m.emissive.getHex(); m.userData.ei0 = m.emissiveIntensity; mats.push(m); return m; }
+  function M(color, opts){ var m = stdMat(color, opts); m.userData.e0 = (m.emissive && m.emissive.getHex) ? m.emissive.getHex() : 0; m.userData.ei0 = (typeof m.emissiveIntensity === 'number') ? m.emissiveIntensity : 1; mats.push(m); return m; }
   var charcoal = M(0x24242c), silver = M(0xa9adb7, { metalness:0.55, roughness:0.4 }),
       crimson = M(0xb52c3b, { side:THREE.DoubleSide }), skin = M(0xd9a37e),
       hairM = M(0x14141c), bladeM = M(0xd7dde8, { metalness:0.8, roughness:0.25 }),
@@ -438,7 +442,7 @@ function buildKael(){
 /* ============ Rift Devourer (boss) / minion builder ============ */
 function buildBoss(simple){
   var mats = [];
-  function M(color, opts){ var m = stdMat(color, opts); m.userData.e0 = m.emissive.getHex(); m.userData.ei0 = m.emissiveIntensity; mats.push(m); return m; }
+  function M(color, opts){ var m = stdMat(color, opts); m.userData.e0 = (m.emissive && m.emissive.getHex) ? m.emissive.getHex() : 0; m.userData.ei0 = (typeof m.emissiveIntensity === 'number') ? m.emissiveIntensity : 1; mats.push(m); return m; }
   var rock = M(0x17121f, { roughness:1 });
   var crystal = M(0x3b1470, { emissive:0xa855f7, emissiveIntensity:1.5, roughness:0.35 });
   var eyeM = M(0x2a0a4a, { emissive:0xc084fc, emissiveIntensity:2.2 });
